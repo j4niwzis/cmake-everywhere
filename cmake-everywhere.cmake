@@ -1975,7 +1975,15 @@ function(cme_declare_port)
   # be edited where it lives without a line of this project changing. Where it
   # lies is remembered here; whether the lock says anything about it is decided
   # when somebody asks for the port.
-  if(NOT origin STREQUAL "the project")
+  #
+  # Not the record of a copy installed here, though, whether it declares the
+  # port or fills in a declaration made before it: that is no port file a
+  # build from source reads, but what the copy is -- its version, features
+  # and revision, each checked as such -- written anew by every install. Held
+  # to the lock as a port file, its digest was never the one locked, and the
+  # installed copy was refused before anything asked whether it is taken
+  # ("the lock says splice port is ...").
+  if(NOT origin STREQUAL "the project" AND NOT origin MATCHES "^the system")
     get_property(cme_declared_from GLOBAL PROPERTY CME_PORT_FILE)
     if(cme_declared_from AND EXISTS "${cme_declared_from}")
       set_property(GLOBAL PROPERTY CME_PORT_${PORT_NAME}_FILE
