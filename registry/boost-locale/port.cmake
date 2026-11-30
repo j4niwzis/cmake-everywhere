@@ -13,6 +13,7 @@ cme_declare_port(
   SYSTEM_PACKAGE boost_locale
   TARGETS Boost::locale
   DEPENDS boost-assert boost-charconv boost-config boost-core boost-iterator boost-predef boost-thread
+  PATCHES 0001-locale-hpp-not-in-the-tree-of-its-directory.patch
 )
 
 

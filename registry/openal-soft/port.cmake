@@ -44,6 +44,12 @@ cme_declare_port(
     # OpenAL Soft's exports a target that links oboe, which is in no export
     # set of OpenAL Soft's. The check does not care that the rules are dead.
     "ALSOFT_INSTALL OFF"
+    # Its headers, not its C++20 modules: OpenAL Soft turns those on by
+    # itself where the compiler is new enough -- GCC 15 is -- and its units
+    # import the standard library's module, which CMake compiles with OpenAL
+    # Soft's own warnings: -Werror=undef, and GCC 15's std.cc asks #if of
+    # macros it leaves undefined. The headers are the same library.
+    "ALSOFT_ENABLE_MODULES OFF"
     "ALSOFT_BACKEND_OBOE OFF"
     "ALSOFT_BACKEND_OPENSL OFF"
     # SDL is a backend too, and off unless asked for: OpenAL Soft looks for

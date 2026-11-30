@@ -113,6 +113,14 @@ EXTRA = {
     "static_string": {
         "LINKS": ["Boost::utility"],
     },
+    # Its CMakeLists hands source_group(TREE include/boost/locale) every
+    # header it globbed, include/boost/locale.hpp among them -- outside that
+    # directory, beside it. A CMake that took a prefix of the path for its
+    # parent let it through; one that tells them apart stops the configure
+    # ("is not a prefix of file"). The patch lives with the port.
+    "locale": {
+        "PATCHES": ["0001-locale-hpp-not-in-the-tree-of-its-directory.patch"],
+    },
 }
 ALSO = {"test": ["prg_exec_monitor", "test_exec_monitor"]}
 
@@ -367,6 +375,8 @@ endfunction()
                 for feature, _, _, _ in pieces)
             added = f"\n  DEPENDS {wanted}"
             virtual = "\n  VIRTUAL YES"
+        if extra.get("PATCHES"):
+            patches = "\n  PATCHES " + " ".join(extra["PATCHES"])
         note = NOTES.get(module, "")
         if note:
             note = "#\n" + note + "\n"
