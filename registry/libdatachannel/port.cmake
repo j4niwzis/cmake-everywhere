@@ -36,14 +36,22 @@ cme_declare_port(
   CHECK_HEADER rtc/rtc.hpp
 )
 
-# A system copy does not advertise its ICE backend. This feature builds the
-# library here so TURN TCP/TLS and credential restarts have known behaviour.
+# ICE through libnice: TURN over TCP and TLS, and credential restarts with
+# the behaviour of the patch below. Nothing of an installed copy's interface
+# says which ICE it was built with, and one built with libnice somewhere else
+# has not that patch -- so a copy is taken for it only where it says it was
+# built so: installed with its record (cme_installed_with(libdatachannel ...
+# FEATURES "nice")), written by whatever built it with this port's options
+# and patches -- a distribution's package of it for its own programs, say.
+# The record is read in place of the probe below, which no copy passes: a
+# copy that says nothing is built here, as every copy was while this feature
+# was BUILT_HERE, which refused the recorded copy too.
 cme_port_feature(libdatachannel nice
   SUMMARY "ICE through libnice, including TURN TCP/TLS"
-  BUILT_HERE
   DEPENDS libnice
   OPTIONS "USE_NICE ON"
-  PATCHES "patches/0003-nice-credential-restart.patch")
+  PATCHES "patches/0003-nice-credential-restart.patch"
+  SYSTEM_CODE "#error which ICE a copy of libdatachannel was built with is said by its record alone\nint main() { return 0; }")
 
 function(cme_adapt_libdatachannel source binary)
   cme_export_variable(LibDataChannel LibDataChannel_FOUND TRUE)
