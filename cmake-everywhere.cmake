@@ -7336,6 +7336,43 @@ macro(cme_provider cme_method cme_package)
   # So while a system copy is being looked for, this steps aside and lets
   # CMake search the way it would without a provider.
   get_property(cme_bypassing GLOBAL PROPERTY CME_INSIDE_SYSTEM)
+  # Except for a feature no copy is taken for -- built in every build that
+  # asks for it (BUILT_HERE), as Boost.PFR's module is: what the system copy
+  # asks of it is built here, as it was where the copy was built. No system
+  # has one to answer with, and asked only the system, the copy's config
+  # found none and the copy was refused, silently: every library whose
+  # interface imports Boost.PFR's module, installed, was built again from
+  # source by whatever needed it. For this one call the search for the copy
+  # is set aside, and put back at the end.
+  set(cme_here_restore FALSE)
+  if(cme_bypassing AND "${cme_method}" STREQUAL "FIND_PACKAGE")
+    cme_load_registry()
+    get_property(cme_here_port GLOBAL PROPERTY CME_PROVIDER_${cme_package})
+    if(cme_here_port)
+      set(cme_here_in_components FALSE)
+      foreach(cme_here_argument IN ITEMS ${ARGN})
+        if("${cme_here_argument}" STREQUAL "COMPONENTS" OR
+           "${cme_here_argument}" STREQUAL "OPTIONAL_COMPONENTS")
+          set(cme_here_in_components TRUE)
+        elseif("${cme_here_argument}" MATCHES
+               "^(REQUIRED|QUIET|EXACT|CONFIG|MODULE|NO_MODULE|GLOBAL|REGISTRY_VIEW|NAMES|BYPASS_PROVIDER|AT_LEAST_ONE_OF|AT_MOST_ONE_OF|EXACTLY_ONE_OF)$")
+          set(cme_here_in_components FALSE)
+        elseif(cme_here_in_components)
+          string(REGEX REPLACE "\\[.*$" "" cme_here_feature "${cme_here_argument}")
+          cme_feature_field(cme_here_built ${cme_here_port} ${cme_here_feature} BUILT_HERE)
+          if(cme_here_built)
+            set(cme_here_restore TRUE)
+          endif()
+        endif()
+      endforeach()
+    endif()
+    if(cme_here_restore)
+      get_property(cme_here_saved_for GLOBAL PROPERTY CME_INSIDE_SYSTEM_FOR)
+      set_property(GLOBAL PROPERTY CME_INSIDE_SYSTEM FALSE)
+      set_property(GLOBAL PROPERTY CME_INSIDE_SYSTEM_FOR "")
+      set(cme_bypassing FALSE)
+    endif()
+  endif()
   # Stepping aside is not the same as not looking. A package the system copy
   # asks for is answered the way the system would answer it -- no port, no
   # build, the search CMake itself does -- but it is asked here, so that what
@@ -7644,6 +7681,11 @@ macro(cme_provider cme_method cme_package)
         set(${cme_package}_FOUND TRUE)
       endif()
     endif()
+  endif()
+  if(cme_here_restore)
+    set_property(GLOBAL PROPERTY CME_INSIDE_SYSTEM TRUE)
+    set_property(GLOBAL PROPERTY CME_INSIDE_SYSTEM_FOR "${cme_here_saved_for}")
+    set(cme_here_restore FALSE)
   endif()
 endmacro()
 
