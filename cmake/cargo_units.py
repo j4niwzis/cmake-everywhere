@@ -18,6 +18,7 @@ paths, the script it runs, the arguments file it reads.
 import argparse
 import json
 import os
+import re
 import sys
 
 
@@ -35,6 +36,18 @@ def moved(value, scratch, real):
 # command run later needs, and the jobserver's descriptors are long closed.
 NOT_PASSED = {"RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "CME_CARGO_UNITS",
               "CARGO_MAKEFLAGS", "MAKEFLAGS", "MFLAGS"}
+
+
+def layout_root(out_dir):
+    """The root of the layout a unit's OUT_DIR is in: <root>/<profile>/build/
+    <package>-<hash>/out as cargo laid its build directory out before 1.100,
+    <root>/<profile>/build/<package>/<hash>/out from 1.100 on -- a directory
+    of its own for each unit, named by its hash alone."""
+    unit = os.path.dirname(out_dir)
+    build = os.path.dirname(unit)
+    if re.fullmatch(r"[0-9a-f]{16}", os.path.basename(unit)):
+        build = os.path.dirname(build)
+    return os.path.dirname(os.path.dirname(build))
 
 
 def passed(env):
@@ -110,10 +123,9 @@ def main():
             # looks first (cxx-build's <dir>/cxxbridge) -- the directory it
             # would have found walking up from OUT_DIR under cargo, the one
             # cargo marked: the layout's root, target/<triple> where a
-            # target is given (OUT_DIR is <root>/<profile>/build/<unit>/out).
+            # target is given.
             "program": arguments.python, "args": command,
-            "env": {**passed(env), "CARGO_TARGET_DIR": os.path.dirname(os.path.dirname(
-                os.path.dirname(os.path.dirname(env["OUT_DIR"]))))},
+            "env": {**passed(env), "CARGO_TARGET_DIR": layout_root(env["OUT_DIR"])},
             "cwd": package_dir or run["cwd"],
             "outputs": [output_of(run), output_of(run) + ".args"],
             "inputs": [script] + [dep.partition("=")[2] for dep in deps],

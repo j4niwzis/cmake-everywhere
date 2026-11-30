@@ -154,7 +154,13 @@ def main():
         if path == program:
             os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     extra = codegen(args, "extra-filename") or ""
-    save(units, f"{crate[-1]}{extra}-{'host' if not targets else 'target'}.json", {
+    # Named by the unit's metadata as well: cargo's build directory as laid
+    # out from 1.100 on gives each unit a directory of its own and its files
+    # no -C extra-filename -- every build script is build_script_build there,
+    # and each one's record replaced the last (two at once, a rename found
+    # its .part gone).
+    metadata = codegen(args, "metadata")
+    save(units, f"{crate[-1]}{extra}-{metadata}-{'host' if not targets else 'target'}.json", {
         "kind": "rustc",
         "program": rustc,
         "args": args,
