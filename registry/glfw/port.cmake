@@ -19,6 +19,7 @@ cme_declare_port(
     "GLFW_BUILD_TESTS OFF"
     "GLFW_BUILD_DOCS OFF"
     "GLFW_INSTALL OFF"
+  PATCHES "patches/0001-x11-of-the-machine.patch"
 )
 
 # Which windowing systems it is built for. Both are on in glfw's own build

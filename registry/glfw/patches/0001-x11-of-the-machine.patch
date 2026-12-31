@@ -1,0 +1,17 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -178,7 +178,13 @@
+ endif()
+ 
+ if (GLFW_BUILD_X11)
+-    find_package(X11 REQUIRED)
++    # cmake-everywhere: the machine's X11 -- CMake's own module, asked past
++    # what answers find_package(X11) with the libx11 port. glfw takes the
++    # headers of six X libraries from it and loads the libraries as it runs.
++    include(FindX11)
++    if (NOT X11_FOUND)
++        message(FATAL_ERROR "X11 headers not found; install the X11 development packages, or configure glfw without x11")
++    endif()
+     target_include_directories(glfw PRIVATE "${X11_X11_INCLUDE_PATH}")
+ 
+     # Check for XRandR (modern resolution switching and gamma control)
